@@ -1,82 +1,46 @@
-# APEX — Agentic Pipeline for Executive Decisions
+# APEX · Agentic Pipeline for Executive Decisions
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-green.svg)](https://langchain-ai.github.io/langgraph/)
-[![Live Demo](https://img.shields.io/badge/demo-apex--biotech.lovable.app-purple.svg)](https://apex-biotech.lovable.app)
+**How far does the evidence actually go?** APEX lets AI reviewers read a study, question one another and make a recommendation that a human can check against the paper.
 
-**APEX** is a multi-agent coordination framework that simulates a structured executive debate over the viability of a biomedical research target. A research scout gathers evidence from public literature, five domain specialists (science, technology, clinical, commercial, IP) assess the target from their respective vantage points, debate each other through a round of rebuttals, and a portfolio director synthesizes a GO / CONDITIONAL GO / NO-GO verdict with a confidence score.
+[**Explore a recorded review ↗**](https://patroche2026.github.io/apex-framework/#review)  ·  [See the Python graph](agents/graph.py)  ·  [Run the framework locally](#quick-start)  ·  [MIT license](LICENSE)
 
-The framework is **domain-agnostic**: swap the knowledge corpus and adjust the agent prompts and it can evaluate anything from a biotech target to a software architecture proposal. The default configuration demonstrates the protocol on publicly-studied knee osteoarthritis (KOA) drug targets.
+### One case in 30 seconds
 
-> Built for **MIT Media Lab MAS.664 — AI Studio: AI Agents and Agentic Web** (Spring 2026). Demo Day: May 7, 2026.
+A knee osteoarthritis trial found that cartilage thickened on MRI at higher doses of sprifermin. **Did patients report a meaningful benefit?** That is a different question. The [FORWARD paper](https://pubmed.ncbi.nlm.nih.gov/31593273/) found no statistically significant difference from placebo in changes to the total symptom and function score at two years.
 
-**[Try the live demo →](https://apex-biotech.lovable.app)**
+| Step | What the review surfaced |
+| --- | --- |
+| 6 opening assessments | The technical reviewer flagged the limits of MRI. The legal reviewer withheld judgment because the paper contained no patent analysis. |
+| 4 replies | Clinical development answered the technical reviewer by distinguishing the primary imaging endpoint from the secondary patient score. |
+| 1 decision | **Stop** on the claim of patient benefit from this paper alone. Five roles voted Stop and one voted Hold. |
 
-<!-- Screenshot placeholder — add docs/screenshot.png to enable:
-![APEX demo](docs/screenshot.png)
--->
+This is a recorded result from a separate six-role review edition using one local Gemma 4 26B model. Ten responses cited the same passage. One flagged missing evidence. Agreement across roles adds no independent evidence. The [case notes](https://patroche2026.github.io/apex-framework/#review) show the reply paths and limitations. No sign-in or API key is needed to read them.
 
+## What you can run here
 
----
-
-## What APEX demonstrates
-
-APEX treats **agent coordination** as the first-class problem. The agents are not competing — they are constructively disagreeing through a structured protocol designed to surface weak claims, pull in missing evidence, and converge on a well-reasoned verdict that a human can inspect and override.
-
-Key protocol elements:
-
-- **Parallel independent assessment** removes groupthink — each specialist evaluates the target without seeing peers' views first.
-- **Structured rebuttal round** forces each specialist to challenge at least one peer's claim with specific evidence.
-- **Synthesis by a dedicated director** — not by majority vote. The director weighs each dimension, reconciles disagreements, and produces a single decision.
-- **Confidence-based re-run loop** — if synthesis confidence falls below a threshold, the system re-debates with the new information surfaced in the first round.
-- **Retrieval-augmented evidence** — every claim is anchored in a knowledge base, with self-reflection on claim support.
-
----
+I built this Python and LangGraph project for **MIT Media Lab MAS.664 · AI Studio** in spring 2026. The original graph combines medicine and clinical development in a single role. It uses five specialist perspectives, a research scout and a portfolio director. The review edition above separates the two clinical roles and uses a different decision rubric.
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    S[Research scout] --> A[Science]
+    S --> B[Technology]
+    S --> C[Medicine]
+    S --> D[Commercial]
+    A & B & C & D --> I[IP review]
+    I --> R[Four parallel replies]
+    R --> P[Portfolio director]
+    P -->|Below 60 and fewer than two rounds| R
+    P -->|Otherwise| F[Recommendation]
 ```
-                              START
-                                │
-                                ▼
-                        ┌───────────────┐
-                        │ Research      │ PubMed search + PMC full-text
-                        │ Scout         │ enrichment on top-ranked papers
-                        └───────┬───────┘
-                                │
-                  ┌─────────────┼──────────────┐
-                  ▼             ▼              ▼
-          ┌─────────────┐ ┌─────────┐  ┌──────────────┐
-          │ Scientific  │ │Technical│  │ Clinical /   │   ← parallel fan-out
-          │ Advisor     │ │Advisor  │  │ Commercial / │     (5 roles assess
-          └──────┬──────┘ └────┬────┘  │ IP Advisors  │      independently)
-                 │             │       └──────┬───────┘
-                 └─────────────┼──────────────┘
-                               ▼
-                       ┌───────────────┐
-                       │ Debate Router │  (fan-in / fan-out barrier)
-                       └───────┬───────┘
-                               │
-                  ┌────────────┼────────────┐
-                  ▼            ▼            ▼         ← parallel fan-out
-          ┌───────────┐ ┌────────────┐ ┌────────┐       (rebuttals — each
-          │ Rebuttal  │ │ Rebuttal   │ │ ...    │        challenges peers)
-          └─────┬─────┘ └─────┬──────┘ └───┬────┘
-                │             │            │
-                └─────────────┼────────────┘
-                              ▼
-                      ┌───────────────┐
-                      │ Portfolio     │ Weighted synthesis →
-                      │ Director      │ GO / CONDITIONAL GO / NO-GO
-                      └───────┬───────┘
-                              │
-                              ▼
-                      ┌───────────────┐
-                      │ Consensus     │ confidence < 60% ──▶ re-debate
-                      │ Check         │ confidence ≥ 60% ──▶ END
-                      └───────────────┘
-```
+
+- [Evidence retrieval](rag/crag.py) grades the relevance of retrieved context and can request additional evidence.
+- [Role instructions](agents/executives.py) define the initial assessments and peer challenges. [IP review](agents/ip_attorney.py) follows those assessments. Patent search depends on a separate provider.
+- [Graph routing](agents/graph.py) limits the number of rounds. The director's confidence score controls whether to revisit the discussion. It is a model judgment and has no statistical calibration.
+- [Provider comparison](agents/tribunal.py) can send the same question to different model families when their credentials are configured.
+
+This is a research software project. Check important claims against original sources. Outputs are unsuitable for making clinical or legal decisions.
 
 After a GO verdict is accepted, a second graph runs in parallel to generate a **Drug Development Plan (DDP)** PDF — each specialist drafts their section and the director synthesizes the final report.
 
@@ -156,9 +120,9 @@ POST /ask      { "query": "@scientific what is the GWAS evidence for MMP13?" }
 | Phase | What happens | Why it matters |
 |-------|-------------|----------------|
 | **1. Scout** | Issue three query variants against PubMed, rank hits, enrich top 3 with PMC full text | Grounds the debate in current peer-reviewed evidence, not LLM pretraining |
-| **2. Independent assessment** | Five advisors evaluate the target in parallel, each using role-specific RAG context | Prevents anchoring bias; reveals where specialists genuinely disagree |
-| **3. IP analysis** | Dedicated IP Strategy Advisor runs patent landscape + FTO analysis via Lens.org | IP posture is often the deciding factor in target selection — it deserves its own first-class role |
-| **4. Adversarial debate** | Each advisor issues a rebuttal, forced to cite specific evidence and name at least one peer claim they challenge | Surfaces under-specified claims and drives evidence retrieval |
+| **2. Independent assessment** | Four reviewers work in parallel with role-specific retrieval | Each writes an assessment before reading the others |
+| **3. IP analysis** | A fifth reviewer examines those assessments and can use Lens.org if configured | Missing patent data leaves the rights question unresolved |
+| **4. Adversarial debate** | Four reviewers receive the earlier assessments and are asked to challenge a peer's claim | Puts competing interpretations next to the evidence |
 | **5. Synthesis** | Portfolio Director weighs each dimension (configurable in `config.py`), writes a structured verdict with reasoning | Produces a single decision with traceable reasoning — not a vote count |
 | **6. Confidence loop** | If the verdict confidence is below threshold and round limit is not yet reached, re-enter rebuttals with the synthesized concerns | Reruns are evidence-informed, not random |
 
@@ -412,7 +376,7 @@ Demo Day: **May 7, 2026** at MIT Media Lab.
 ## Author
 
 Pat Ovando Roche — MIT Sloan Fellows MBA 2026.
-[LinkedIn](https://www.linkedin.com/in/patovandoroche) · [GitHub](https://github.com/PatRoche2026)
+[LinkedIn](https://www.linkedin.com/in/patrickovandoroche) · [GitHub](https://github.com/PatRoche2026)
 
 ---
 
