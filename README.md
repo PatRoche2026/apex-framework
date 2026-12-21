@@ -16,6 +16,8 @@ A knee osteoarthritis trial found that cartilage thickened on MRI at higher dose
 
 This is a recorded result from a separate six-role review edition using one local Gemma 4 26B model. Ten responses cited the same passage. One flagged missing evidence. Agreement across roles adds no independent evidence. The [case notes](https://patroche2026.github.io/apex-framework/#review) show the reply paths and limitations. No sign-in or API key is needed to read them.
 
+**What the second model exposed.** Llama 3.3 70B on Cloudflare Workers AI returned Hold. This exposed an ambiguity between missing patient outcomes and a measured outcome with no significant advantage. I added a check that flags a mismatch while preserving the model’s vote. After I changed the director’s prompt to ask for evidence first, a further run returned Stop. [Compare the runs](https://patroche2026.github.io/apex-framework/#review).
+
 ## What you can run here
 
 I built this Python and LangGraph project for **MIT Media Lab MAS.664 · AI Studio** in spring 2026. The original graph combines medicine and clinical development in a single role. It uses five specialist perspectives, a research scout and a portfolio director. The review edition above separates the two clinical roles and uses a different decision rubric.

@@ -72,7 +72,13 @@ td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
 <dt>Commercial → Legal</dt><dd>Even a favorable rights position would leave the question of patient benefit open.</dd></dl></details>
 <details open><summary><span class="num">03</span> Director’s decision · Stop</summary>
 <p><strong>The paper alone does not establish meaningful patient benefit.</strong> Five reviewers voted Stop and one voted Hold. A statistically inconclusive result still leaves room for uncertainty. This decision applies only to the claim under review.</p></details>
-<p class="note"><strong>How to read this result</strong> · These are summaries of 11 responses from one local Gemma 4 26B run in the six-role review edition. Ten responses cited the same passage and one flagged missing evidence. Agreement among agents provides no independent replication. This public page only displays the record. It makes no model calls.</p>
+<details><summary><span class="num">04</span> What changed with another model?</summary>
+<p><strong>Same paper, same question, different call.</strong> In a separate run using Cloudflare Workers AI, Llama 3.3 70B returned Hold. It completed 11 responses in 15.1 seconds and referenced four distinct passages. The review code ran locally and sent the public study context to the hosted model.</p>
+<p>The disagreement exposed an ambiguity. Should an inconclusive result count as missing evidence? The study measured patient outcomes. Under the review rule, a measured outcome with no significant advantage calls for Stop on this claim. A missing outcome calls for Hold.</p>
+<p>I clarified the instruction and added an independent check for this question on the three supported papers. A repeat run still returned Hold. The interface and exported report both flagged the mismatch and kept the original answer. I then asked the director to explain the study result before choosing its vote. The next run returned Stop in 14.8 seconds. This does not establish that a prompt change will reliably resolve the disagreement.</p>
+<p class="note">These are individual test runs. Timing varies. The check compares the selected vote with the study-specific rule. It does not establish medical correctness.</p>
+</details>
+<p class="note"><strong>How to read the first result</strong> · These are summaries of 11 responses from one local Gemma 4 26B run in the six-role review edition. Ten responses cited the same passage and one flagged missing evidence. Agreement among agents provides no independent replication. This public page only displays the record. It makes no model calls.</p>
 </section>
 <section id="architecture">
 <div class="kicker">Inside the hive &nbsp; / &nbsp; Python + LangGraph</div>
