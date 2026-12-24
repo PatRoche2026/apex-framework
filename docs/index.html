@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>APEX · Agentic Pipeline for Executive Decisions</title>
 <meta name="description" content="Follow an evidence review through six AI roles, four replies and a decision. An MIT AI Studio project by Pat Ovando Roche.">
 <style>
@@ -35,15 +35,25 @@ pre{padding:20px;font: .86rem/1.45 var(--mono)}pre code{font:inherit;color:var(-
 table{border-collapse:collapse;width:100%;text-align:left;font-size:.94rem}td,th{border-bottom:1px solid var(--line);padding:11px 14px;vertical-align:top}th{background:var(--navy);color:var(--ink)}
 td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
 @media(max-width:760px){body{font-size:16px}header,.grid,dl{grid-template-columns:1fr}header{padding:38px 0}header svg{display:none}nav .links{gap:14px}nav{gap:10px}.links{gap:14px 18px}dl{gap:1px}dd{margin-bottom:12px}.line{gap:6px}section{padding:30px 0}.case{margin-bottom:30px}pre{font-size:.76rem}td,th{padding:9px}table{min-width:560px}}
-</style></head>
+.audit{border:1px solid #396078;background:#081626;border-radius:12px;padding:clamp(15px,3vw,28px);margin-bottom:25px}
+.audit h3{margin:8px 0 14px}.audit fieldset{border:0;padding:0;min-width:0;margin:0 0 18px}
+.audit legend{font-size:.9rem;margin-bottom:8px}.audit label{cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #36516a;border-radius:7px;margin:0 4px 6px 0;font-size:.91rem}
+.audit label:has(:checked){background:#123043;border-color:var(--cyan);color:#adf7ff}
+.audit input{accent-color:var(--cyan);margin:0}.audit label:focus-within{outline:2px solid white;outline-offset:2px}
+.audit .result{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:1px;background:#36516a;border:1px solid #36516a;border-radius:8px;overflow:hidden}
+.result div{padding:14px;background:#102439;font-size:.86rem}.result strong{display:block;font-size:1.24rem}
+.audit button{font:inherit;font-size:.87rem;color:var(--cyan);border:0;background:none;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.audit p{font-size:.95rem}.audit [data-flag=true]{color:#ffca88}.audit [data-flag=false]{color:#7debc7}
+@media(max-width:560px){.audit .result{grid-template-columns:1fr 1fr}.result div:last-child{grid-column:span 2}.audit label{display:flex}}
+</style><script src="audit.js" defer></script></head>
 <body id="top">
 <nav aria-label="Project"><strong>APEX</strong><div class="links"><a href="#review">Case study</a><a href="#architecture">Architecture</a><a href="#quickstart">Quick start</a><a href="https://github.com/PatRoche2026/apex-framework">GitHub ↗</a></div></nav>
 <main>
 <header>
 <div><div class="kicker">MIT AI Studio &nbsp; / &nbsp; Spring 2026</div>
-<h1>Agentic Pipeline for Executive Decisions</h1>
-<p>How much can a single study tell us? APEX gives AI reviewers different jobs, lets them challenge each other, and shows you the evidence behind their decision.</p>
-<div class="links"><a class="button" href="#review">Follow a review ↓</a><a href="https://github.com/PatRoche2026/apex-framework/blob/main/agents/graph.py">Read the code ↗</a></div>
+<h1>Can the evidence support the claim?</h1>
+<p>Six AI reviewers read the same study. One director voted Hold. Another voted Stop. Test the rule that caught the difference.</p>
+<div class="links"><a class="button" href="#review">Compare the decisions ↓</a><a href="https://github.com/PatRoche2026/apex-framework/blob/main/agents/graph.py">Read the code ↗</a></div>
 </div>
 <svg viewBox="0 0 360 340" role="img" aria-label="Six review roles exchange observations before a director weighs the evidence.">
 <g fill="none" stroke="#24506a"><circle cx="180" cy="170" r="150" stroke-dasharray="2 6"/><circle cx="180" cy="170" r="103"/>
@@ -58,6 +68,22 @@ td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
 <h2 id="case-title">The scan improved. Did patients feel better?</h2>
 <p>In the FORWARD trial, people with knee osteoarthritis received sprifermin or a placebo. Two findings at two years shaped the discussion.</p>
 <div class="grid"><div><strong>What the MRI showed</strong>Cartilage thickness increased more with higher doses of sprifermin than with placebo.</div><div><strong>What patients reported</strong>The change in total WOMAC score, a measure of pain, stiffness and function, did not differ significantly from placebo.</div></div>
+<div class="audit" id="audit" hidden>
+<div class="kicker">Interactive audit &nbsp; / &nbsp; Recorded votes</div>
+<h3>Would you flag this decision?</h3>
+<fieldset><legend>Choose a director’s recorded vote</legend>
+<label><input type="radio" name="run" value="first" checked>Llama · Original</label>
+<label><input type="radio" name="run" value="revised">Llama · Revised prompt</label>
+<label><input type="radio" name="run" value="local">Gemma · Local</label></fieldset>
+<fieldset><legend>Which evidence can the rule see?</legend>
+<label><input type="radio" name="scope" value="all" checked>MRI and patient score</label>
+<label><input type="radio" name="scope" value="limited">MRI only · Hypothetical</label></fieldset>
+<div aria-live="polite" aria-atomic="true">
+<div class="result"><div>Model vote<strong id="vote"></strong></div><div>Rule expects<strong id="expected"></strong></div><div>Cross-check<strong id="status"></strong></div></div>
+<p id="reason"></p></div>
+<div class="line"><button type="button" id="save">Download audit JSON ↓</button><button type="button" id="reset">Reset comparison</button></div>
+<p class="note">This runs in your browser. Removing the patient score changes only the rule input. The model votes stay fixed. A match checks consistency with this rubric, not clinical validity.</p>
+</div>
 <details><summary><span class="num">01</span> Six opening assessments</summary>
 <dl><dt>Science</dt><dd>Stop · The total patient score did not separate the groups.</dd>
 <dt>Technology</dt><dd>Stop · MRI can measure thickness. It cannot measure pain.</dd>
@@ -78,7 +104,7 @@ td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
 <p>I clarified the instruction and added an independent check for this question on the three supported papers. A repeat run still returned Hold. The interface and exported report both flagged the mismatch and kept the original answer. I then asked the director to explain the study result before choosing its vote. The next run returned Stop in 14.8 seconds. This does not establish that a prompt change will reliably resolve the disagreement.</p>
 <p class="note">These are individual test runs. Timing varies. The check compares the selected vote with the study-specific rule. It does not establish medical correctness.</p>
 </details>
-<p class="note"><strong>How to read the first result</strong> · These are summaries of 11 responses from one local Gemma 4 26B run in the six-role review edition. Ten responses cited the same passage and one flagged missing evidence. Agreement among agents provides no independent replication. This public page only displays the record. It makes no model calls.</p>
+<p class="note"><strong>How to read the first result</strong> · These are summaries of 11 responses from one local Gemma 4 26B run in the six-role review edition. Ten responses cited the same passage and one flagged missing evidence. Agreement among agents provides no independent replication. This public page uses recorded votes. It makes no model calls.</p>
 </section>
 <section id="architecture">
 <div class="kicker">Inside the hive &nbsp; / &nbsp; Python + LangGraph</div>
@@ -90,7 +116,7 @@ td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
 
 <section id="tribunal">
     <h2>Multi-LLM Truth Tribunal</h2>
-    <p>Running a debate through a single foundation-model family exposes you to that model's blind spots — its training-data gaps, its priors, its refusal patterns. APEX includes a <strong>Truth Tribunal</strong> layer that runs the same evaluation against up to three model families in parallel (Claude / GPT-4o / Gemini), then reconciles their verdicts with a meta-judge.</p>
+    <p>Running a debate through a single foundation-model family exposes you to that model's blind spots · its training-data gaps, its priors, its refusal patterns. APEX includes a <strong>Truth Tribunal</strong> layer that runs the same evaluation against up to three model families in parallel (Claude / GPT-4o / Gemini), then reconciles their verdicts with a meta-judge.</p>
     <div class="diagram" role="figure" aria-label="Truth Tribunal flow">
 <pre><code>         POST /evaluate/tribunal
                 │
@@ -115,7 +141,7 @@ td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
     </div>
     <p><strong>Graceful degradation.</strong> Providers without API keys are silently skipped. Providers that error mid-run are captured in the <code>errors</code> field but do not fail the tribunal as long as at least <code>min_survivors</code> (default 2) succeed. If fewer than <code>min_survivors</code> succeed, the endpoint returns <code>503</code> with per-provider diagnostics.</p>
     <p><strong>Tiered routing via <code>agents/llm_router.py</code>.</strong> Roles are bucketed into a synthesis tier (CSO, Portfolio Director) and a specialist tier (everyone else). Each provider supplies both: Anthropic uses Claude Sonnet 4 / Haiku 4.5, OpenAI uses GPT-4o / GPT-4o-mini, Google uses Gemini 2.5 Pro / Gemini 2.0 Flash. Cost accounting is per-provider.</p>
-    <p><strong>Single-provider mode still works.</strong> Pass <code>"provider": "openai"</code> to the regular <code>/evaluate</code> endpoint to run one evaluation against a single backend — no tribunal overhead.</p>
+    <p><strong>Single-provider mode still works.</strong> Pass <code>"provider": "openai"</code> to the regular <code>/evaluate</code> endpoint to run one evaluation against a single backend · no tribunal overhead.</p>
 </section>
 
 <section id="mention">
@@ -139,7 +165,7 @@ td:first-child{min-width:135px}tr:last-child td{border-bottom:none}
              ▼
    ┌────────────────────┐
    │ Claim verify       │    extracts [SUPPORTED]/[UNSUPPORTED]/[UNCERTAIN]
-   │ (regex — fast)     │    reflection tokens for inline UI rendering
+   │ (regex · fast)     │    reflection tokens for inline UI rendering
    └────────────────────┘</code></pre>
     </div>
     <p><strong>Session context.</strong> Pass an existing <code>session_id</code> from a prior <code>/evaluate</code> run and the selected agent receives its own earlier assessment as context, so the answer builds on its prior analysis instead of starting fresh.</p>
@@ -186,15 +212,15 @@ cp .env.example .env
 # Add your ANTHROPIC_API_KEY and VOYAGE_API_KEY
 python -m rag.ingest
 uvicorn server:app --reload --port 8000</code></pre>
-    <p>Then try a full evaluation:</p>
+    <p>A full evaluation can incur provider charges.</p>
     <pre><code>curl -X POST http://localhost:8000/evaluate \
   -H "Content-Type: application/json" \
   -d '{"query": "MMP13 knee osteoarthritis"}'</code></pre>
-    <p>A quick directed question to one agent (&lt;10s):</p>
+    <p>Direct a question to one agent.</p>
     <pre><code>curl -X POST http://localhost:8000/ask \
   -H "Content-Type: application/json" \
   -d '{"query": "@scientific what is the GWAS evidence for MMP13?"}'</code></pre>
-    <p>Or the Multi-LLM Truth Tribunal (needs all three provider keys; ~3-4 min):</p>
+    <p>Or the Multi-LLM Truth Tribunal (requires provider credentials):</p>
     <pre><code>curl -X POST http://localhost:8000/evaluate/tribunal \
   -H "Content-Type: application/json" \
   -d '{"query": "MMP13 knee osteoarthritis"}'</code></pre>
@@ -220,7 +246,7 @@ uvicorn server:app --reload --port 8000</code></pre>
                 <tr><td><code>/metrics</code></td><td>GET</td><td>Framework stats</td></tr>
                 <tr><td><code>/evaluate</code></td><td>POST</td><td>Run full evaluation (optional <code>provider</code> field)</td></tr>
                 <tr><td><code>/evaluate/tribunal</code></td><td>POST</td><td>Multi-LLM Truth Tribunal (3 parallel + meta-judge)</td></tr>
-                <tr><td><code>/ask</code></td><td>POST</td><td>Directed @mention query to one agent (&lt;10s)</td></tr>
+                <tr><td><code>/ask</code></td><td>POST</td><td>Directed @mention query to one agent</td></tr>
                 <tr><td><code>/ask/aliases</code></td><td>GET</td><td>Alias → canonical-role map</td></tr>
                 <tr><td><code>/download/ddp/{id}</code></td><td>GET</td><td>Download DDP PDF</td></tr>
                 <tr><td><code>/feedback/{id}</code></td><td>POST</td><td>Submit feedback or approve for DDP</td></tr>
@@ -250,8 +276,8 @@ uvicorn server:app --reload --port 8000</code></pre>
 </main>
 <footer>
     <a href="#top">Back to top ↑</a>
-    <p>Built for MIT Media Lab <strong>MAS.664 — AI Studio: AI Agents and Agentic Web</strong> (Spring 2026) · Demo Day May 7, 2026</p>
-    <p>Pat Ovando Roche — MIT Sloan Fellows MBA 2026 · <a href="https://github.com/PatRoche2026/apex-framework">GitHub</a> · <a href="https://github.com/PatRoche2026/apex-framework/blob/main/LICENSE">MIT License</a></p>
+    <p>Built for MIT Media Lab <strong>MAS.664 · AI Studio: AI Agents and Agentic Web</strong> (Spring 2026) · Demo Day May 7, 2026</p>
+    <p>Pat Ovando Roche · MIT Sloan Fellows MBA 2026 · <a href="https://github.com/PatRoche2026/apex-framework">GitHub</a> · <a href="https://github.com/PatRoche2026/apex-framework/blob/main/LICENSE">MIT License</a></p>
 </footer>
 
 </body>

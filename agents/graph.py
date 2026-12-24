@@ -26,26 +26,7 @@ from agents.planning import (
 from agents.ip_attorney import ip_attorney_node
 from agents.scout import scout_node
 from agents.state import APEXState
-
-
-# ---------------------------------------------------------------------------
-# Conditional edge: should we loop back for another debate round?
-# ---------------------------------------------------------------------------
-
-
-def _should_continue(state: APEXState) -> str:
-    """Decide whether to end or loop back for another rebuttal round.
-
-    Ends if:
-      - confidence_score >= 60  (sufficient consensus)
-      - debate_round >= 2       (max loops reached)
-    Otherwise loops back to rebuttal fan-out for a sharper debate.
-    """
-    if state.get("confidence_score", 0) >= 60:
-        return "end"
-    if state.get("debate_round", 0) >= 2:
-        return "end"
-    return "continue"
+from routing import should_continue as _should_continue
 
 
 # ---------------------------------------------------------------------------
