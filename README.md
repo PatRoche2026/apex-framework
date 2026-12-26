@@ -1,43 +1,47 @@
 # APEX · Agentic Pipeline for Executive Decisions
 
-**Can an AI reviewer tell the difference between a missing result and an inconclusive one?** APEX lets you follow a claim from a published study through specialist reviews, challenges and a final decision. You can inspect the evidence even when several reviewers agree.
+APEX helps scientists decide whether a drug target deserves more research. Five AI reviewers examine the evidence from different angles, challenge each other’s assumptions and send their findings to a director. You can trace a recommendation back to the study behind it.
 
-[**Try the interactive case**](https://patroche2026.github.io/apex-framework/#review) · [Read the graph](agents/graph.py) · [Run offline tests](#offline-checks) · [Start the API](#quick-start) · [API reference](#api-reference)
+**[Try the interactive case →](https://patroche2026.github.io/apex-framework/#review)** · [Inspect the LangGraph workflow](agents/graph.py) · [Run offline checks](#offline-checks) · [Start the API](#quick-start)
 
-## Try it in a minute
+Built by Pat Ovando Roche for MIT Media Lab’s AI Studio (MAS.664). This repository contains the original Python framework and a browser-based case study. The case uses recorded model responses and runs its evidence check in your browser. No account, installation or API key is required.
 
-Open the [FORWARD case](https://patroche2026.github.io/apex-framework/#review). No account, installation or API key is required.
+## Try one decision in 30 seconds
 
-1. Leave **Llama · Original** selected. The director chose **Hold**. The study measured patient outcomes, so the rule flags that vote.
-2. Select **Llama · Revised prompt**. Asking for the evidence before the vote produced **Stop** in this run. Compare the local Gemma review and open the six assessments and four replies below the controls.
-3. Select **MRI only**. This deliberately hides the patient score from the rule. The expected vote changes to **Hold** while the recorded model vote stays intact.
-4. Download the JSON. Check the source, model, evidence selection, recorded vote, expected vote and mismatch flag.
+**A knee scan improves. Can we say the patient feels better?**
 
-The page replays recorded decisions. JavaScript recalculates the check locally. The hypothetical toggle never sends a new prompt. With JavaScript disabled the underlying study and discussion remain readable.
+In the [FORWARD randomized trial](https://pubmed.ncbi.nlm.nih.gov/31593273/), higher doses of sprifermin increased cartilage thickness relative to placebo. At two years, the difference in total WOMAC scores, a measure of symptoms and function, was statistically inconclusive. The distinction matters when deciding what a study supports.
 
-## What went wrong in the first run?
+1. [Open the case](https://patroche2026.github.io/apex-framework/#review). Leave **Llama · Original** selected. The director voted **Hold**. The review flags a mismatch because the trial did measure patient outcomes.
+2. Select **Llama · Revised prompt**. The director voted **Stop** on the same evidence. Below the controls, expand **Four replies between reviewers** to read an exchange from the separate local Gemma run.
+3. Switch to **MRI only · Hypothetical**. The rule now expects **Hold** because the patient outcome is missing from this view. The recorded vote stays unchanged. Select **Download audit JSON** to inspect both values.
 
-In the [FORWARD trial, JAMA 2019](https://pubmed.ncbi.nlm.nih.gov/31593273/), higher doses of sprifermin increased cartilage thickness on MRI relative to placebo. The two-year comparison of total WOMAC scores did not show a statistically significant advantage. The question here is whether this paper alone establishes a meaningful patient benefit.
+| Evidence shown | What the rule asks the reviewer to do |
+| --- | --- |
+| MRI only | **Hold** the claim until patient outcomes are available. |
+| MRI and an inconclusive patient outcome | **Stop** the claim that this study demonstrated patient benefit. Whether a benefit exists remains uncertain. |
 
-| Recorded review | Director | Rule with both outcomes | Interpretation |
+The rule applies to this specific claim. It does not decide whether to abandon a drug program. The public case and the broader portfolio workflow use different decision criteria.
+
+## What the evaluation caught
+
+| Recorded run | Director’s vote | Rule with both outcomes | Result |
 | --- | --- | --- | --- |
-| Llama 3.3 70B, original instruction | Hold | Stop | The vote treats a measured, inconclusive outcome as missing. |
-| Llama 3.3 70B, evidence first | Stop | Stop | The director separates structural change from patient benefit. |
-| Gemma 4 26B, local | Stop | Stop | Five roles voted Stop. The legal reviewer withheld judgment. |
+| Llama 3.3 70B, original instruction | Hold | Stop | Review needed |
+| Llama 3.3 70B, evidence first | Stop | Stop | Matches rule |
+| Gemma 4 26B, local review | Stop | Stop | Matches rule |
 
-**Stop** means the paper does not justify that specific claim. **Hold** means the relevant measurement is unavailable in the selected evidence. Neither is a treatment recommendation. A lack of statistical significance leaves uncertainty about the true effect.
+The first two hosted runs took 15.1 and 14.8 seconds. These are individual observations. They cannot establish that the prompt change caused the different decision or that one model performs better. In the local run, ten responses cited the same passage. A reviewer still had only one source for that point.
 
-The first hosted run took 15.1 seconds and the evidence-first run took 14.8 seconds. These are individual observations. Several factors can vary between runs, including sampling and network conditions. There is no controlled estimate of prompt improvement, latency distribution or clinical accuracy. In the local example ten responses cited the same passage. Ten citations to one passage still represent one source.
+[Inspect the rule](docs/audit.js) · [Read the test cases](tests/audit.test.cjs) · [Review the evidence checklist](docs/case-study.md)
 
-## Three ways to inspect APEX
+## What you can run
 
-| Edition | What executes | Where to look |
+| Edition | What happens | Entry point |
 | --- | --- | --- |
-| Public case | A deterministic comparison over recorded director votes, with JSON export | [Page](docs/index.html) and [rule](docs/audit.js) |
-| Live review | A separate access-controlled service retrieves public records and generates six assessments, four directed replies and one decision | Invited reviewers receive the link separately. The live service is outside this repository. |
-| Python framework | The original MIT project uses a research scout, five specialist perspectives and a portfolio director. It combines medicine and clinical development in one role. | [Graph](agents/graph.py), [state](agents/state.py) and [FastAPI server](server.py) |
-
-The Python graph evaluates a broader research question. Its portfolio verdicts and scoring are distinct from the narrow Stop/Hold check above. Cloning the repository gives you the Python framework and the public comparison. It does not reproduce the hosted model runs.
+| Interactive case | Compare three recorded votes against two evidence selections. The selected rule runs locally and exports JSON. | [Open in a browser](https://patroche2026.github.io/apex-framework/#review) |
+| Open-source Python framework | Run the research scout, five specialist assessments, debate and portfolio decision. Requires configured providers. | [Quick start](#quick-start) · [API reference](#api-reference) |
+| Separate hosted review | Invited reviewers can request a fresh review with six specialist assessments, four directed responses and a director’s decision. | Access by invitation. The hosted implementation is separate from this checkout. |
 
 ## Architecture
 
@@ -56,8 +60,8 @@ flowchart TD
 
 | Stage | Implementation | Engineering detail |
 | --- | --- | --- |
-| Evidence | [Scout](agents/scout.py), [retrieval](rag/retriever.py), [grading](rag/crag.py) | The local corpus supplies context. Check retrieved passages against their original sources. |
-| Parallel review | [Executives](agents/executives.py), [IP](agents/ip_attorney.py) | Four reviewers contribute before IP review. A missing search result cannot establish freedom to operate. |
+| Evidence | [Scout](agents/scout.py), [retrieval](rag/retriever.py), [grading](rag/crag.py) | The scout searches PubMed and filters results for relevance. Retrieval from the local corpus supplies additional context. |
+| Parallel review | [Executives](agents/executives.py), [IP](agents/ip_attorney.py) | Four reviewers contribute before IP review. Inspect patent coverage separately. An empty search cannot establish freedom to operate. |
 | Debate | [Graph](agents/graph.py), [director](agents/director.py), [routing](routing.py) | Each director pass increments the round. Defaults end discussion at confidence ≥60 or after two rounds, whichever comes first. Confidence is a model judgment, not a probability. |
 | Provider selection | [Router](agents/llm_router.py), [comparison](agents/tribunal.py) | The comparison endpoint requests parallel evaluations and a synthesis. Check which providers actually returned results. Each can incur separate costs. |
 | Direct query | [Mention parser](agents/mention.py), [query graph](agents/ask_graph.py) | Route a question such as `@cmo Which outcome was measured?` to a specific role. |
@@ -125,6 +129,9 @@ curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" -d '{
 
 ## API reference
 
+<details>
+<summary>REST endpoints and WebSocket streams</summary>
+
 ### REST
 
 | Route | Method | Description |
@@ -156,11 +163,11 @@ curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" -d '{
 | `/ws/plan/{session_id}` | Stream DDP planning pipeline |
 | `/ws/ask` | Stream the 3 nodes of a single-agent @mention query |
 
----
+</details>
 
 ## Operating limits and troubleshooting
 
-- **Keep the Python server local.** It has no built-in user authentication and allows cross-origin requests. Sessions and batch records live in process memory. A restart clears them. Export records before restarting and use one worker for local testing.
+- **Keep the Python server local.** It has no built-in user authentication and allows cross-origin requests. Sessions and batch records live in process memory. Export records before restarting and use one worker for local testing.
 - **Keep inputs public.** Providers can receive the query and retrieved context. Do not include patient data, credentials or confidential research. Keep local environment files and generated reports out of Git.
 - **Missing retrieval results.** Check the embedding key, ingestion output and working directory. The API health check alone cannot prove retrieval or inference works.
 - **Provider error or timeout.** Check access to the configured model, quota and connectivity. Inspect individual provider results before trusting a comparison. A retry can incur charges.
@@ -168,6 +175,6 @@ curl -X POST http://127.0.0.1:8000/ask -H "Content-Type: application/json" -d '{
 
 ## Background
 
-Pat Ovando Roche built the original project for MIT Media Lab MAS.664, AI Studio, in spring 2026. The project explores how reviewers can challenge one another while keeping decisions traceable to evidence.
+The spring 2026 AI Studio project asked how a team of AI reviewers could disagree productively while keeping the evidence visible. The case study makes that question testable by preserving the original votes alongside the review rule.
 
 [GitHub](https://github.com/PatRoche2026) · [LinkedIn](https://www.linkedin.com/in/patrickovandoroche) · [MIT license](LICENSE)
